@@ -98,10 +98,21 @@
                 // Kita asumsikan perhitungan total menggunakan skema standar:
                 $taxRate = 0.1;
                 $totalTax = round($subtotal * $taxRate);
-                // Asumsi diskon promo diambil dari payment item pertama (atau yang relevan)
-                $totalPromo = $firstCart['payment']['promo_discount'] ?? 0;
+                // Hitung total discount sebagai jumlah diskon per item
+                $totalDiscount = 0;
+                foreach ($carts as $item) {
+                    if (isset($item['promo_id']) && $item['promo_id']) {
+                        $promo = \App\Models\Promo::find($item['promo_id']);
+                        if ($promo) {
+                            $discount = $promo->type == 'percent'
+                                ? ($item['total_price'] * $promo->discount / 100)
+                                : $promo->discount;
+                            $totalDiscount += $discount;
+                        }
+                    }
+                }
 
-                $grandTotal = $subtotal + $totalTax - $totalPromo;
+                $grandTotal = $subtotal + $totalTax - $totalDiscount;
             }
         @endphp
 
@@ -184,10 +195,10 @@
                 <span>Rp {{ number_format($totalTax, 0, ',', '.') }}</span>
             </div>
 
-            @if ($totalPromo > 0)
+            @if ($totalDiscount > 0)
             <div class="row-flex" style="color: green;">
                 <span>Diskon Promo:</span>
-                <span>- Rp {{ number_format($totalPromo, 0, ',', '.') }}</span>
+                <span>- Rp {{ number_format($totalDiscount, 0, ',', '.') }}</span>
             </div>
             @endif
 

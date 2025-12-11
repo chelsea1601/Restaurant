@@ -111,10 +111,6 @@
             </p>
 
             <div class="row text-center border-top pt-3 border-light">
-                <div class="col-6 border-end border-light">
-                    <small class="text-secondary d-block font-semibold">Slot Pesanan</small>
-                    <b class="fs-5 slot-time">{{ \Carbon\Carbon::parse($order->schedule_time ?? now())->format('H:i') }}</b>
-                </div>
                 <div class="col-6">
                     <small class="text-secondary d-block font-semibold">Tanggal</small>
                     <b class="text-dark fs-5">{{ \Carbon\Carbon::parse($order->schedule_time ?? now())->format('d F Y') }}</b>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cart;
 use App\Models\Order;
+use App\Models\Store;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -16,9 +17,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class CartController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    // Ambil semua cart user yang login, sambil bawa data order (menu). Ambil promo yang aktif. Kirim ke view cart.index buat ditampilin.
     public function index()
     {
     // Filter carts berdasarkan user login
@@ -44,22 +43,22 @@ class CartController extends Controller
     public function store(Request $request)
      {
          $request->validate([
-             'user_id' => 'required|exists:users,id',
-             'order_id' => 'required|exists:orders,id',
-             'promo_id' => 'nullable|exists:promos,id',
-             'quantity' => 'required|integer|min:1',
+             'user_id' => 'required',
+             'order_id' => 'required',
+             'promo_id' => 'nullable',
+             'quantity' => 'required',
          ]);
 
-         // Query order untuk dapat price
+         // Cari order sesuai id. Jika tidak ada, balik dengan error.
          $order = Order::find($request->order_id);
          if (!$order) {
              return redirect()->back()->with('error', 'Order tidak ditemukan.');
          }
 
-         // Hitung total_price
+         // Hitung total harga: harga menu x quantity.
          $totalPrice = ($order->price ?? 0) * $request->quantity;
 
-         // Cek existing cart
+         // Cek kalau cart udah ada (same user & order), update quantity & total_price. Kalau belum, buat baru. Redirect ke index dengan pesan sukses.
          $existingCart = Cart::where('user_id', $request->user_id)
                     ->where('order_id', $request->order_id)
                     ->first();
@@ -171,7 +170,7 @@ if ($existingCart) {
 
     public function chart(){
         // Ambil data tanggal untuk sumbu x dan jumlah pembayaran untuk sumbu y
-        $payments = Payment::where('status', 'paid') // Asumsikan status 'paid' untuk yang sudah dibayar
+        $payments = Payment::where('status', 'process') // Asumsikan status 'paid' untuk yang sudah dibayar
             ->get()
             ->groupBy(function($payment){
                 // Group by tanggal booked_date (atau paid_date jika ada)
@@ -205,9 +204,21 @@ if ($existingCart) {
             $orderItems = $payment->cart ? collect([$payment->cart]) : collect();
         }
 
-        $promoDiscount = $payment->promo_discount ?? 0;
+        // Hitung total discount sebagai jumlah diskon per item
+        $totalDiscount = 0;
+        foreach ($orderItems as $item) {
+            if ($item->promo_id) {
+                $promo = Promo::find($item->promo_id);
+                if ($promo) {
+                    $discount = $promo->type == 'percent'
+                        ? ($item->total_price * $promo->discount / 100)
+                        : $promo->discount;
+                    $totalDiscount += $discount;
+                }
+            }
+        }
 
-        return view('cart.payment', compact('payment', 'orderItems', 'promoDiscount'));
+        return view('cart.payment', compact('payment', 'orderItems', 'totalDiscount'));
     }
 
     public function exportPdf($paymentId){
@@ -218,8 +229,22 @@ if ($existingCart) {
             $carts = $payment->cart ? collect([$payment->cart]) : collect();
         }
 
+        // Hitung total discount sebagai jumlah diskon per item
+        $totalDiscount = 0;
+        foreach ($carts as $item) {
+            if ($item->promo_id) {
+                $promo = Promo::find($item->promo_id);
+                if ($promo) {
+                    $discount = $promo->type == 'percent'
+                        ? ($item->total_price * $promo->discount / 100)
+                        : $promo->discount;
+                    $totalDiscount += $discount;
+                }
+            }
+        }
+
         view()->share('carts', $carts);
-        $pdf = Pdf::loadView('cart.export-pdf', compact('carts'));
+        $pdf = Pdf::loadView('cart.export-pdf', compact('carts', 'totalDiscount'));
         $fileName = 'PAYMENT-' . $paymentId . '.pdf';
         return $pdf->download($fileName);
     }

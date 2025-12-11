@@ -45,7 +45,7 @@
             @php
                 $subtotal = $orderItems->sum('total_price'); // Gunakan total_price dari cart
                 $tax = $subtotal * 0.1;
-                $total = $payment->total_amount ?? ($subtotal + $tax - $promoDiscount);
+                $total = $payment->total_amount ?? ($subtotal + $tax - $totalDiscount);
             @endphp
 
             <h6 class="fw-bold mt-4 mb-3 text-dark border-bottom pb-2">Ringkasan Biaya</h6>
@@ -62,7 +62,7 @@
                 </div>
                 <div class="d-flex justify-content-between mb-3">
                     <span>Diskon Promo</span>
-                    <span class="fw-medium text-success">- Rp {{ number_format($promoDiscount, 0, ',', '.') }}</span>
+                    <span class="fw-medium text-success">- Rp {{ number_format($totalDiscount, 0, ',', '.') }}</span>
                 </div>
             </div>
 

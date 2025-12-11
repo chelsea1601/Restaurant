@@ -29,10 +29,9 @@
                 {{-- Loop Item Keranjang --}}
                 @foreach ($carts as $cart)
                     @php
-                        // Jalur data yang diminta user (TIDAK DIUBAH)
-                        $menu = $cart->order->menu;
-                        $store = $cart->order->store;
-                        $price = $cart->order->price ?? 0;
+                        $menu = $cart->order ? $cart->order->menu : null;
+                        $store = $cart->order ? $cart->order->store : null;
+                        $price = $cart->order ? $cart->order->price : 0;
                         $total_item = $price * $cart->quantity;
                     @endphp
 
@@ -82,7 +81,7 @@
                                     </form>
 
                                     {{-- Tampilkan quantity saat ini --}}
-                                    <input type="text" class="form-control text-center fw-bold px-0 bg-light border-primary" value="{{ $cart->quantity }}" readonly style="max-width: 50px; border-radius: 0; border-left: none; border-right: none;">
+                                    <input type="text" class="form-control text-center fw-bold px-0 bg-light border-primary" value="{{ $cart->quantity }}" disabled style="max-width: 50px; border-radius: 0; border-left: none; border-right: none;">
 
                                     {{-- Tombol + (increment) --}}
                                     <form action="{{ route('carts.increment', $cart->id) }}" method="POST" class="d-inline">
